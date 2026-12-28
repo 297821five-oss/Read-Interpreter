@@ -79,6 +79,7 @@ Referencing Variables
 To reference a variable for mutation you will use an ampersand(&).
 The language is written in Rust but doesn't require a variable to be explicitly mutatable :)
 However just passing a regular variable will access it's literal value through the identifier, but will NOT change the value assigned to the identifier.
+(References can only be used for the Add operation for right now.)
 (Use)
 text
 -- Make x = 4
