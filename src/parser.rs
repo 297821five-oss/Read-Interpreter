@@ -1,0 +1,340 @@
+use crate::lexer::Token;
+use crate::ast::{Instruction, Operand, Comparison, IfBranch};
+
+pub struct Parser
+{
+    tokens: Vec<Token>,
+    pos: usize,
+}
+
+impl Parser
+{
+    fn next_token(&mut self) -> Option<&Token>
+    {
+        let tok = self.tokens.get(self.pos);
+        if tok.is_some()
+        {
+            self.pos += 1;
+        }
+        tok
+    }
+
+    fn expect_token(&mut self, expected: Token) -> Result<(), String>
+    {
+        match self.next_token()
+        {
+            Some(token) if *token == expected => Ok(()),
+            
+            _ => Err(format!("Expected {:?}", expected))
+        }
+    }
+
+    fn parse_operand(&mut self) -> Result<Operand, String>
+    {
+        match self.next_token()
+        {
+            Some(Token::Number(n)) => Ok(Operand::Literal(*n)),
+            Some(Token::Identifier(name)) => Ok(Operand::Identifier(name.clone())),
+            Some(Token::String(text)) => Ok(Operand::String(text.clone())),
+            Some(Token::Char(character)) => Ok(Operand::Char(*character)),
+            Some(Token::Boolean(value)) => Ok(Operand::Boolean(*value)),
+            other => Err(format!("Expected number or identifier, found {:?}", other)),
+        }
+    }
+
+    fn expect(&mut self, expected: Token) -> Result<(), String>
+    {
+        match self.next_token()
+        {
+            Some(tok) if tok == &expected => Ok(()),
+            other => Err(format!("Expected {:?}, found {:?}", expected, other)),
+        }
+    }
+
+    fn parse_binary_op(&mut self, prep: Token) -> Result<(Operand, Operand), String>
+    {
+        let left = self.parse_operand()?;
+        self.expect(prep)?;
+        let right = self.parse_operand()?;
+        Ok((left, right))
+    }
+
+    fn parse_ref(&mut self) -> Result<String, String>
+    {
+        match self.next_token()
+        {
+            Some(Token::Ampersand) =>
+            {
+                match self.next_token()
+                {
+                    Some(Token::Identifier(name)) => Ok(name.clone()),
+
+                    _ => Err("Expected Identifier after '&'".into()),
+                }
+            },
+
+            _ => Err("Expected Reference (&identifier)".into()),
+        }
+    }
+
+    fn parse_block(&mut self) -> Result<Vec<Instruction>, String>
+    {
+        let mut instructions = Vec::new();
+
+        loop
+        {
+            match self.tokens.get(self.pos)
+            {
+                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) =>
+                {
+                    break
+                },
+
+                Some(_) =>
+                {
+                    let instruction = self.parse_instruction()?;
+                    instructions.push(instruction);
+                },
+
+                None =>
+                {
+                    return Err("Unexpected end Of File Inside Block".into());
+                },
+            }
+        }
+
+        Ok(instructions)
+    }
+
+    fn parse_instruction(&mut self) -> Result<Instruction, String>
+    {
+        let token = self.next_token().cloned();
+
+        let instr = match token
+        {
+            Some(Token::Add) =>
+            {
+                let a = self.parse_operand()?;
+                self.expect_token(Token::To)?;
+
+                match self.tokens.get(self.pos)
+                {
+                    Some(Token::Ampersand) =>
+                    {
+                        let name = self.parse_ref()?;
+                        Instruction::AddTo(a, name)
+                    },
+
+                    Some(_) =>
+                    {
+                        let b = self.parse_operand()?;
+                        Instruction::Add(a, b)
+                    },
+
+                    None =>
+                    {
+                        return Err("Expected Operand After 'to'".into());
+                    },
+                }
+            },
+
+            Some(Token::Sub) =>
+            {
+            let (a, b) = self.parse_binary_op(Token::From)?;
+            Instruction::Sub(a, b)
+            },
+
+            Some(Token::Mul) =>
+            {
+                let (a, b) = self.parse_binary_op(Token::By)?;
+                Instruction::Mul(a, b)
+            },
+
+            Some(Token::Div) =>
+            {
+                let (a, b) = self.parse_binary_op(Token::By)?;
+                Instruction::Div(a, b)
+            },
+
+            Some(Token::Make) =>
+            {
+                let Some(Token::Identifier(name)) = self.next_token().cloned() else
+                {
+                    return Err("Expected variable name after MAKE".into());
+                };
+
+                self.expect(Token::Equals)?;
+
+                let value = self.parse_operand()?;
+
+                Instruction::Declare(name, value)
+            },
+
+            Some(Token::Print) =>
+            {
+                match self.tokens.get(self.pos)
+                {
+                    Some(Token::Colon) =>
+                    {
+                        self.next_token();
+
+                        let expression = match self.next_token()
+                        {
+                            Some(Token::Add) =>
+                            {
+                                let (a, b) = self.parse_binary_op(Token::To)?;
+                                Instruction::Add(a, b)
+                            },
+
+                            Some(Token::Sub) =>
+                            {
+                                let (a, b) = self.parse_binary_op(Token::From)?;
+                                Instruction::Sub(a, b)
+                            },
+
+                            Some(Token::Mul) =>
+                            {
+                                let (a, b) = self.parse_binary_op(Token::By)?;
+                                Instruction::Mul(a, b)
+                            },
+
+                            Some(Token::Div) =>
+                            {
+                                let (a, b) = self.parse_binary_op(Token::By)?;
+                                Instruction::Div(a, b)
+                            },
+
+                            Some(tok @ (Token::Number(_) | Token::Identifier(_) | Token::String(_) | Token::Char(_) | Token::Boolean(_))) =>
+                            {
+                                let left = match tok
+                                {
+                                    Token::Number(n) => Operand::Literal(*n),
+                                    Token::Identifier(name) => Operand::Identifier(name.to_string()),
+                                    Token::String(text) => Operand::String(text.clone()),
+                                    Token::Char(c) => Operand::Char(*c),
+                                    Token::Boolean(b) => Operand::Boolean(*b),
+                                    _ => unreachable!(),
+                                };
+
+                                let comparison = match self.next_token()
+                                {
+                                    Some(Token::EqualEqual) => Comparison::Equal,
+                                    Some(Token::NotEqual) => Comparison::NotEqual,
+                                    Some(Token::Greater) => Comparison::Greater,
+                                    Some(Token::Less) => Comparison::Less,
+                                    Some(Token::GreaterEqual) => Comparison::GreaterEqual,
+                                    Some(Token::LessEqual) => Comparison::LessEqual,
+                                    _ => return Err("Exptected Comparison Operator".into()),
+                                };
+
+                                let right = self.parse_operand()?;
+
+                                Instruction::Compare(left, comparison, right)
+
+                            },
+                            _ => return Err(format!("Expected Arithmetic Expression").into()),
+                        };
+
+                        Instruction::PrintExpression(Box::new(expression))
+                    },     
+
+                    _ =>
+                    {
+                        let value = self.parse_operand()?;
+                        Instruction::Print(value)
+                    },
+                }
+            }
+
+            Some(Token::If) =>
+            {
+                self.parse_if()?
+            },
+
+            other => return Err(format!("Unexpected token: {:?}", other)),
+
+        };
+
+        Ok(instr)
+    }
+
+    fn parse_condition(&mut self) -> Result<Instruction, String>
+    {
+        let left = self.parse_operand()?;
+
+        let comparison = match self.next_token()
+        {
+            Some(Token::EqualEqual) => Comparison::Equal,
+            Some(Token::NotEqual) => Comparison::NotEqual,
+            Some(Token::Greater) => Comparison::Greater,
+            Some(Token::Less) => Comparison::Less,
+            Some(Token::GreaterEqual) => Comparison::GreaterEqual,
+            Some(Token::LessEqual) => Comparison::LessEqual,
+            _ => return Err("Expected Comparison Operator".into()),
+        };
+
+        let right = self.parse_operand()?;
+
+        Ok(Instruction::Compare(left, comparison, right)) 
+    }
+
+    fn parse_if(&mut self) -> Result<Instruction, String>
+    {
+        let mut branch = Vec::new();
+
+        let condition = self.parse_condition()?;
+
+        self.expect_token(Token::OpenBrack)?;
+        
+        let body = self.parse_block()?;
+
+        branch.push(IfBranch{condition: Box::new(condition), body});
+
+        while matches!(self.tokens.get(self.pos), Some(Token::IfElse))
+        {
+            self.next_token();
+
+            let condition = self.parse_condition()?;
+
+            self.expect_token(Token::OpenBrack)?;
+
+            let body = self.parse_block()?;
+
+            branch.push(IfBranch {condition: Box::new(condition), body});
+        }
+
+        //ELSE IS MANDATORY SYNTAX
+        self.expect_token(Token::Else)?;
+        self.expect_token(Token::Arrow)?;
+
+        let else_body = self.parse_block()?;
+
+        self.expect_token(Token::EndIf)?;
+
+        Ok(Instruction::If{branch, else_body,})
+    }
+}
+
+pub fn parse(tokens: Vec<Token>) -> Result<Vec<Instruction>, String>
+{     
+    let mut parser = Parser
+    {
+
+        tokens: tokens,
+
+        pos: 0,
+
+    };
+
+    let mut instructions = Vec::new();
+
+    while parser.pos < parser.tokens.len()
+    {
+        let instr = parser.parse_instruction()?;
+
+        instructions.push(instr);
+    }
+
+    Ok(instructions)
+
+}

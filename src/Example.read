@@ -1,0 +1,19 @@
+Print "Hello World!"
+
+Make x = 4
+Make y = 6
+
+Print x
+Print y
+
+Print : Add x to y
+
+Add 2 to &x
+
+If x < y [
+	Print "X less than y"
+IfElse x > y [
+	Print "X greater than y"
+Else -> 
+	Print "X Equal to Y"
+EndIf

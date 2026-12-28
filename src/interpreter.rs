@@ -1,0 +1,192 @@
+use crate::ast::{Instruction, Operand, Comparison, Value};
+use std::collections::HashMap;
+
+fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Result<Value, String>
+{
+    match operand
+    {
+        Operand::Literal(num) =>
+        {
+            Ok(Value::Integer(num))
+        },
+
+        Operand::Identifier(name) =>
+        {
+           Ok(variables.get(&name).clone().ok_or_else(|| format!("?UNDEF'D VAR -> {} <-", name))?.clone())
+        },
+
+        Operand::String(text) =>
+        {
+            Ok(Value::String(text))
+        },
+
+        Operand::Char(character) =>
+        {
+            Ok(Value::Char(character))
+        },
+
+        Operand::Boolean(value) =>
+        {
+            Ok(Value::Boolean(value))
+        },
+    }  
+}
+
+fn eval_math<F>(a: Operand, b: Operand, variables: &HashMap<String, Value>, op: F) -> Result<Value, String>
+where
+    F: FnOnce(i32, i32) -> i32
+{
+    match(resolve_operand(a, variables)?, resolve_operand(b, variables)?)
+    {
+        (Value::Integer(a), Value::Integer(b)) => Ok(Value::Integer(op(a, b))),
+        _ => Err("?TYPE MISMATCH ERR".into()),
+    }
+}
+
+fn evaluate_expression(instruction: Instruction, variables: &HashMap<String, Value>) -> Result<Value, String>
+{
+    match instruction
+    {
+        Instruction::Add(a, b) => eval_math(a, b, variables, |a, b| a + b),
+        Instruction::Sub(a, b) => eval_math(a, b, variables, |a, b| b - a),
+        Instruction::Mul(a, b) => eval_math(a, b, variables, |a, b| a * b),
+        Instruction::Div(a, b) => eval_math(a, b, variables, |a, b| a / b),
+
+        Instruction::Compare(left, comparison, right) =>
+        {
+            let left = resolve_operand(left, variables)?;
+            let right = resolve_operand(right, variables)?;
+
+            match(left, comparison, right)
+            {
+                (Value::Integer(a), Comparison::Equal, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a == b)),
+
+                (Value::Integer(a), Comparison::NotEqual, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a != b)),
+
+                (Value::Integer(a), Comparison::Greater, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a > b)),
+
+                (Value::Integer(a), Comparison::Less, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a < b)),
+
+                (Value::Integer(a), Comparison::GreaterEqual, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a >= b)),
+
+                (Value::Integer(a), Comparison::LessEqual, Value::Integer(b)) =>
+                    Ok(Value::Boolean(a <= b)),
+                
+                _ => Err("INVALID TYPE COMPARISON".into()),
+            }
+        },
+        
+        _ =>
+        {
+            Err("Instruction Is Not An Expression".into())
+        },
+    }
+}
+
+fn print_value(value: Value)
+{
+    match value
+    {
+        Value::Integer(num) => println!("{}", num),
+        Value::String(text) => println!("{}", text),
+        Value::Char(character) => println!("{}", character),
+        Value::Boolean(value) => println!("{}", value),
+    }
+}
+
+pub fn execute(instructions: Vec<Instruction>) -> Result<(), String>
+{
+    let mut variables: HashMap<String, Value> = HashMap::new();
+
+    execute_block(instructions, &mut variables)
+}
+
+pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<String, Value>) -> Result<(), String>
+{
+    for instr in instructions
+    {
+        match instr
+        {
+            Instruction::Add(_, _)
+            | Instruction::Sub(_, _)
+            | Instruction::Mul(_, _)
+            | Instruction::Div(_, _) =>
+            {
+                let _result = evaluate_expression(instr, &variables)?;
+            },
+
+            Instruction::Declare(name, value) =>
+            {
+                let value = resolve_operand(value, &variables)?;
+
+                variables.insert(name, value);
+            },
+
+            Instruction::Print(value) =>
+            {
+                print_value(resolve_operand(value, &variables)?); 
+            },
+
+            Instruction::AddTo(amount, name) => 
+            {
+
+                let amount = resolve_operand(amount, &variables)?;
+
+                match(amount, variables.get_mut(&name))
+                {
+                    (Value::Integer(amount), Some(Value::Integer(current))) =>
+                    {
+                        *current += amount;
+                    },
+
+                    (Value::Integer(_), None) =>
+                    {
+                        return Err(format!("?UNDEF'D VAR -> {} <-", name));
+                    },
+
+                    _ => { return Err("?TYPE MISMATCH ERR".into()); },
+                }
+            },
+
+            Instruction::PrintExpression(expression) =>
+            {
+                print_value(evaluate_expression(*expression, &variables)?);
+            },
+
+            Instruction::Compare(_, _, _) =>
+            {
+                return Err("Comparisons Can Not Be Used As Standalone Instructions".into());
+            },
+
+            Instruction::If { branch, else_body } =>
+            {
+                let mut matched = false;
+
+                for branch in branch
+                {
+                    let result = evaluate_expression(*branch.condition, &variables)?;
+
+                    if matches!(result, Value::Boolean(true))
+                    {
+                        execute_block(branch.body, &mut *variables)?;
+
+                        matched = true;
+                        break;
+                    }
+                }
+
+
+                    if !matched
+                    {
+                        execute_block(else_body, &mut *variables)?;
+                    }
+            },
+        }
+    }
+    Ok(())
+}
