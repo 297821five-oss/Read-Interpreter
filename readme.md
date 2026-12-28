@@ -1,3 +1,6 @@
+THIS README IS NOT STRUCTURED TO BE READ PROPERLY ON THE REPOS MAIN PAGE. PLEASE OPEN THE ACTUAL FILE.
+(SORRY FOR THE INCONVIENCE I DON'T KNOW WHAT I'M DOING ON HERE)
+
 Read is a new language written entirely in Rust. It is read as you would in English and follows top down instruction order similar to Asm.
 It is in early development and will be used in future projects that I will not name currently.
 So far it is in "toy interpreter stage" but in the future I would like it to be a fully fledged language.
