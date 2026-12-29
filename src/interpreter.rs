@@ -1,4 +1,4 @@
-use crate::ast::{Instruction, Operand, Comparison, Value};
+use crate::ast::{Instruction, Operand, Comparison, Value, MathOP};
 use std::collections::HashMap;
 
 fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Result<Value, String>
@@ -106,6 +106,7 @@ pub fn execute(instructions: Vec<Instruction>) -> Result<(), String>
     execute_block(instructions, &mut variables)
 }
 
+#[allow(non_snake_case)]
 pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<String, Value>) -> Result<(), String>
 {
     for instr in instructions
@@ -132,7 +133,7 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
                 print_value(resolve_operand(value, &variables)?); 
             },
 
-            Instruction::AddTo(amount, name) => 
+            Instruction::Mutate(MathOP, name, amount) => 
             {
 
                 let amount = resolve_operand(amount, &variables)?;
@@ -141,7 +142,21 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
                 {
                     (Value::Integer(amount), Some(Value::Integer(current))) =>
                     {
-                        *current += amount;
+                        match MathOP
+                        {
+                            MathOP::Add => *current += amount,
+                            MathOP::Sub => *current -= amount,
+                            MathOP::Mul => *current *= amount,
+                            MathOP::Div =>
+                            {
+                                if amount == 0
+                                {
+                                    return Err("Cannot Do Division By 0".into());
+                                }
+
+                                *current /= amount;
+                            },
+                        }
                     },
 
                     (Value::Integer(_), None) =>

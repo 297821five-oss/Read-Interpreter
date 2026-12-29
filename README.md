@@ -35,7 +35,18 @@ Make x = 2
 Print x
 Add 5 to &x
 ```
-(*Referencing variables are only supported via the Add operator but will be updated to be available to the remaining operations.*)
+*Note: Sub semantics make references on the **Left** side of **From** designate it as the mutation target.*
+
+
+**e.g.**
+```
+Make x = 15
+Make y = 10
+Sub &x from y
+```
+*Outputs: 5*
+*Reason: This equates to x = x - y, meaning 15 - 10 = 5*
+
 ### **Operators**
 
 The Read operators consist of the English-language instructions, rather than the regular symbols. Such as Add, Sub, Mul, Div. To perform the operation you must use the english word for that operation because you're not using the symbol. Using an operator outside of a Print statement does NOT print it automatically. The main use of operators outside of Print is for variable mutation or for whatever use you'd like. 

@@ -1,17 +1,12 @@
-Print "Hello World!"
-
-Make x = 4
-Make y = 6
+Make x = 15
+Make y = 10
 
 Print x
+
 Print y
 
-Print : Add x to y
+Print : Sub x from y
 
-Add 2 to &x
+Sub &x from y
 
-If x < y [ 
-	Print "x < y"
-Else -> 
-	Print "Todo" 
-EndIf
+Print x

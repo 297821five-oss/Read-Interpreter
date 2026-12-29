@@ -8,6 +8,16 @@ pub enum Operand
     Boolean(bool),
 }
 
+#[derive(Debug)]
+#[allow(non_snake_case)]
+pub enum MathOP
+{
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
 #[derive(Debug, Clone)]
 pub enum Value
 {
@@ -25,16 +35,17 @@ pub struct IfBranch
 }
 
 #[derive(Debug)]
+#[allow(non_snake_case)]
 pub enum Instruction
 {
     Add(Operand, Operand),
     Sub(Operand, Operand),
     Mul(Operand, Operand),
     Div(Operand, Operand),
+    Mutate(MathOP, String, Operand),
     Declare(String, Operand),
     Print(Operand),
     PrintExpression(Box<Instruction>),
-    AddTo(Operand, String),
     Compare(Operand, Comparison, Operand),
     If
     {

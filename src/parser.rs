@@ -1,5 +1,5 @@
 use crate::lexer::Token;
-use crate::ast::{Instruction, Operand, Comparison, IfBranch};
+use crate::ast::{Instruction, Operand, Comparison, IfBranch, MathOP};
 
 pub struct Parser
 {
@@ -114,46 +114,146 @@ impl Parser
         {
             Some(Token::Add) =>
             {
-                let a = self.parse_operand()?;
-                self.expect_token(Token::To)?;
-
-                match self.tokens.get(self.pos)
+                if matches!(self.tokens.get(self.pos), Some(Token::Ampersand))
                 {
-                    Some(Token::Ampersand) =>
+                    let name = self.parse_ref()?;
+                    self.expect_token(Token::By)?;
+                    let b = self.parse_operand()?;
+                    Instruction::Mutate(MathOP::Add, name, b)
+                }
+                else
+                {
+                    let a = self.parse_operand()?;
+                    self.expect_token(Token::To)?;
+                    match self.tokens.get(self.pos)
                     {
-                        let name = self.parse_ref()?;
-                        Instruction::AddTo(a, name)
-                    },
+                        Some(Token::Ampersand) =>
+                        {
+                            let name = self.parse_ref()?;
+                            Instruction::Mutate(MathOP::Add, name, a)
+                        },
 
-                    Some(_) =>
-                    {
-                        let b = self.parse_operand()?;
-                        Instruction::Add(a, b)
-                    },
+                        Some(_) =>
+                        {
+                            let b = self.parse_operand()?;
+                            Instruction::Add(a, b)
+                        },
 
-                    None =>
-                    {
-                        return Err("Expected Operand After 'to'".into());
-                    },
+                        None =>
+                        {
+                            return Err("Expected Operand in 'Add'".into());
+                        }
+                    }
                 }
             },
 
             Some(Token::Sub) =>
             {
-            let (a, b) = self.parse_binary_op(Token::From)?;
-            Instruction::Sub(a, b)
+                if matches!(self.tokens.get(self.pos), Some(Token::Ampersand))
+                {
+                    let name = self.parse_ref()?;
+                    self.expect_token(Token::From)?;
+                    let b = self.parse_operand()?;
+                    Instruction::Mutate(MathOP::Sub, name, b)
+                }
+                else
+                {
+                    let a = self.parse_operand()?;
+                    self.expect_token(Token::From)?;
+                    match self.tokens.get(self.pos)
+                    {
+                        Some(Token::Ampersand) =>
+                        {
+                            let name = self.parse_ref()?;
+                            Instruction::Mutate(MathOP::Sub, name, a)
+                        },
+
+                        Some(_) =>
+                        {
+                            let b = self.parse_operand()?;
+                            Instruction::Sub(a, b)
+                        },
+
+                        None =>
+                        {
+                            return Err("Expected Operand in 'sub'".into());
+                        }
+                    }
+                }
             },
 
             Some(Token::Mul) =>
             {
-                let (a, b) = self.parse_binary_op(Token::By)?;
-                Instruction::Mul(a, b)
+                if matches!(self.tokens.get(self.pos), Some(Token::Ampersand))
+                {
+                    let name = self.parse_ref()?;
+                    self.expect_token(Token::By)?;
+                    let b = self.parse_operand()?;
+                    Instruction::Mutate(MathOP::Mul, name, b)
+                }
+
+                else
+                {
+                    let a = self.parse_operand()?;
+                    self.expect_token(Token::By)?;
+
+                    match self.tokens.get(self.pos)
+                    {
+                        Some(Token::Ampersand) =>
+                        {
+                            let name = self.parse_ref()?;
+                            Instruction::Mutate(MathOP::Mul, name, a)
+                        },
+
+                        Some(_) =>
+                        {
+                            let b = self.parse_operand()?;
+                            Instruction::Mul(a, b)
+                        },
+
+                        None =>
+                        {
+                            return Err("Expected Operand in 'Mul'".into());
+                        },
+                    }
+                }
             },
 
             Some(Token::Div) =>
             {
-                let (a, b) = self.parse_binary_op(Token::By)?;
-                Instruction::Div(a, b)
+                if matches!(self.tokens.get(self.pos), Some(Token::Ampersand)) 
+                {
+                    let name = self.parse_ref()?;
+                    self.expect_token(Token::By)?;
+                    let b = self.parse_operand()?;
+                    Instruction::Mutate(MathOP::Div, name, b)
+                }
+
+                else
+                {
+                    let a = self.parse_operand()?;
+                    self.expect_token(Token::By)?;
+
+                    match self.tokens.get(self.pos)
+                    {
+                        Some(Token::Ampersand) =>
+                        {
+                            let name = self.parse_ref()?;
+                            Instruction::Mutate(MathOP::Div, name, a)
+                        },
+
+                        Some(_) =>
+                        {
+                            let b = self.parse_operand()?;
+                            Instruction::Div(a, b)
+                        },
+
+                        None =>
+                        {
+                            return Err("Expected Operand in 'Div'".into());
+                        },
+                    }
+                }
             },
 
             Some(Token::Make) =>
