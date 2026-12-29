@@ -115,7 +115,9 @@ EndIf
 Currently there is no implemented **comments** yet. Trying to write a comment will cause the interpreter to panic and fail to execute your code. *Comments will be added in the future.*
 
 ### **Credits**
-Big Thank You to:
-GitHubUsername: SHK-Shakle
+Big Thank You to:<br>
+GitHubUsername: [SHK-Shakle](https://github.com/SHK-Shakle)<br>
 Profile: https://github.com/SHK-Shakle
+
+
 (Reformatted Everything above If, IfElse, and Else for me because I had no idea how to format .md)

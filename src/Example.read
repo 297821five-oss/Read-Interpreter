@@ -10,10 +10,8 @@ Print : Add x to y
 
 Add 2 to &x
 
-If x < y [
-	Print "X less than y"
-IfElse x > y [
-	Print "X greater than y"
+If x < y [ 
+	Print "x < y"
 Else -> 
-	Print "X Equal to Y"
+	Print "Todo" 
 EndIf
