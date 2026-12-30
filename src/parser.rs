@@ -1,5 +1,5 @@
 use crate::lexer::Token;
-use crate::ast::{Instruction, Operand, Comparison, IfBranch, MathOP};
+use crate::ast::{Instruction, Operand, Comparison, IfBranch, MathOP, WhileBlock};
 
 pub struct Parser
 {
@@ -9,6 +9,11 @@ pub struct Parser
 
 impl Parser
 {
+    fn peek(&mut self) -> Option<&Token>
+    {
+        self.tokens.get(self.pos)
+    }
+
     fn next_token(&mut self) -> Option<&Token>
     {
         let tok = self.tokens.get(self.pos);
@@ -77,6 +82,66 @@ impl Parser
         }
     }
 
+    fn parse_while(&mut self) -> Result<Instruction, String>
+    {
+        let condition = self.parse_condition()?; 
+
+        let start_block = if self.peek() == Some(&Token::Colon)
+        {
+            self.next_token();
+            self.expect_token(Token::Arrow)?;
+
+            match self.next_token()
+            {
+                Some(Token::Number(n)) => Some(*n as usize),
+                _ => return Err("Expected Block ID After '->'".into()),
+            }
+        }
+        else
+        {
+            None
+        };
+
+        self.expect_token(Token::OpenBrack)?;
+
+        let (body, block) = if start_block.is_some()
+        {
+            (Vec::new(), Some(self.parse_while_block()?))
+        }
+        else
+        {
+            (self.parse_block()?, None)
+        };
+
+        self.expect_token(Token::EndWhile)?;
+
+        Ok(Instruction::While
+        {
+            condition: Box::new(condition),
+            start_block,
+            body,
+            blocks: block,
+        })
+    }
+
+    fn parse_while_block(&mut self) -> Result<Vec<WhileBlock>, String>
+    {
+        let mut blocks = Vec::new();
+
+        while !matches!(self.peek(), Some(Token::EndWhile))
+        {
+            let body = self.parse_block()?;
+
+            blocks.push(WhileBlock {
+                body,
+            });
+
+            self.expect_token(Token::EndBlock)?;
+        }
+
+        Ok(blocks)
+    }
+
     fn parse_block(&mut self) -> Result<Vec<Instruction>, String>
     {
         let mut instructions = Vec::new();
@@ -85,7 +150,7 @@ impl Parser
         {
             match self.tokens.get(self.pos)
             {
-                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) =>
+                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) | Some(Token::EndWhile) | Some(Token::EndBlock) =>
                 {
                     break
                 },
@@ -105,7 +170,8 @@ impl Parser
 
         Ok(instructions)
     }
-
+    
+    #[allow(non_snake_case)]
     fn parse_instruction(&mut self) -> Result<Instruction, String>
     {
         let token = self.next_token().cloned();
@@ -270,6 +336,23 @@ impl Parser
                 Instruction::Declare(name, value)
             },
 
+            Some(Token::While) =>
+            {
+                self.parse_while()?
+            },
+
+            Some(Token::UpdBlkID) =>
+            {
+                self.expect_token(Token::Equals)?;
+
+                match self.next_token()
+                {
+                    Some(Token::Number(n)) if *n >= 0 => Instruction::UpdBlkID(*n as usize),
+                    Some(Token::Number(_)) => return Err("Block ID Cannot Be A Negative Num".into()),
+                    Other => return Err(format!("Expected Block ID Number After '=', Found {:?}", Other)),
+                }
+            },
+
             Some(Token::Print) =>
             {
                 match self.tokens.get(self.pos)
@@ -324,7 +407,7 @@ impl Parser
                                     Some(Token::Less) => Comparison::Less,
                                     Some(Token::GreaterEqual) => Comparison::GreaterEqual,
                                     Some(Token::LessEqual) => Comparison::LessEqual,
-                                    _ => return Err("Exptected Comparison Operator".into()),
+                                    _ => return Err("Expected Comparison Operator".into()),
                                 };
 
                                 let right = self.parse_operand()?;
@@ -337,7 +420,6 @@ impl Parser
 
                         Instruction::PrintExpression(Box::new(expression))
                     },     
-
                     _ =>
                     {
                         let value = self.parse_operand()?;

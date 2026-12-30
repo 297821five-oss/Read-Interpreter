@@ -85,8 +85,6 @@ Output:
 8
 ```
 
-Currently the modes are only in use for print however it will be implemented into other features in the future.
-
 
 ### **If IfElse Else**
 **If**, **IfElse**, and **Else** in Read are used just like every other language,
@@ -120,8 +118,59 @@ Else ->
 EndIf
 ```
 *Will **NOT** run*
-
 (Each statement is meant to have no closing bracket, for EndIf fulfills the missing brackets purpose.)
+
+### While Loops
+**While Loops** in *Read* are written the same way as *Most* programming languages, but use the same singular *opening delimiter([)* and an *EndWhile* as the **If, IfElse,** and **Else**. **While Loops** in *Read* can utilize the **Mode(:)** to access different **While Blocks**. The **While Blocks** are accessed via an Arrow(->) followed by the Blocks Index. The Block ID scheme follows the same as an Array does -> [0][1][2].
+```
+Make x = 0
+
+While x < 10 [
+        Print x
+        Add 1 to &x
+EndWhile
+```
+```
+Make x = 0
+
+While x < 10 : -> 1 [
+        Print x
+        Add 1 to &x
+EndBlock
+        Print "This Won't Iterate X"
+EndBlock
+EndWhile
+```
+To access a different **While Block** after setting the main **Block ID**, you can use the ControlFlow statement **UpdBlkID**. To do this set **UpdBlkID = (New While Block)**
+```
+Make x = 0
+
+While x < 10 : -> 1 [
+        Print "This is Block 0"
+        Make x = 10
+EndBlock
+        Print "This is Block 1"
+        UpdBlkID = 0
+EndBlock
+EndWhile
+```
+You can nest an **If/Else** inside of a **While Loop** and stil update the **Block ID**.
+```
+Make x = 0
+Make y = 10
+
+While x < y : -> 1 [
+	Print "This is Block 0"
+	Make x = 10
+EndBlock
+	If x == 0 [
+		UpdBlkID = 0
+	Else ->
+	EndIf
+EndBlock
+EndWhile
+```
+
 ### **Comments**
 Currently there is no implemented **comments** yet. Trying to write a comment will cause the interpreter to panic and fail to execute your code. *Comments will be added in the future.*
 

@@ -1,6 +1,12 @@
 use crate::ast::{Instruction, Operand, Comparison, Value, MathOP};
 use std::collections::HashMap;
 
+pub enum ControlFlow
+{
+    None,
+    SwitchBlock(usize),
+}
+
 fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Result<Value, String>
 {
     match operand
@@ -103,11 +109,15 @@ pub fn execute(instructions: Vec<Instruction>) -> Result<(), String>
 {
     let mut variables: HashMap<String, Value> = HashMap::new();
 
-    execute_block(instructions, &mut variables)
+    match execute_block(instructions, &mut variables)?
+    {
+        ControlFlow::None => Ok(()),
+        ControlFlow::SwitchBlock(_) => Err("UpdBlkID Can Only Be Used Inside A Multi-Block While Loop".into()),
+    }
 }
 
 #[allow(non_snake_case)]
-pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<String, Value>) -> Result<(), String>
+pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<String, Value>) -> Result<ControlFlow, String>
 {
     for instr in instructions
     {
@@ -188,20 +198,96 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
 
                     if matches!(result, Value::Boolean(true))
                     {
-                        execute_block(branch.body, &mut *variables)?;
+                        if let ControlFlow::SwitchBlock(id) = execute_block(branch.body, &mut *variables)?
+                        {
+                            return Ok(ControlFlow::SwitchBlock(id));
+                        }
 
                         matched = true;
                         break;
                     }
                 }
 
-
-                    if !matched
+                if !matched
+                {
+                    if let ControlFlow::SwitchBlock(id) = execute_block(else_body, &mut *variables)?
                     {
-                        execute_block(else_body, &mut *variables)?;
+                        return Ok(ControlFlow::SwitchBlock(id));
                     }
+                }
             },
+
+            Instruction::UpdBlkID(new_id) =>
+            {
+                return Ok(ControlFlow::SwitchBlock(new_id))
+            }
+
+            Instruction::While { condition, body, blocks, start_block } =>
+            {
+                match (blocks, start_block)
+                {
+                    (None, None) =>
+                    {
+                        loop
+                        {
+                            let result = evaluate_expression(
+                            (*condition).clone(),
+                            variables
+                            )?;
+
+                            match result
+                            {
+                                Value::Boolean(true) =>
+                                {
+                                    if let ControlFlow::SwitchBlock(_) = execute_block(body.clone(), variables)?
+                                    {
+                                        return Err("Cannot Use UpdBlkID In A Single Block While Loop".into());
+                                    }
+                                },
+
+                                Value::Boolean(false) => break,
+                        
+                                _ => return Err("While Condition MUST be Boolean".into()),
+                            }
+                        }
+                    }
+
+                    (Some(blocks), Some(start_block)) =>
+                    {
+                        let mut current_block = start_block;
+
+                        loop
+                        {
+                            let result = evaluate_expression(
+                            (*condition).clone(),
+                            variables
+                            )?;
+
+                            match result
+                            {
+                                Value::Boolean(true) =>
+                                {
+                                    let block = blocks.get(current_block).ok_or("While Block INDEX out of Range")?;
+                                    if let ControlFlow::SwitchBlock(new_id) = execute_block(block.body.clone(), variables)?
+                                    {
+                                        if new_id >= blocks.len()
+                                        {
+                                            return Err("While Block INDEX Out Of Range".into());
+                                        }
+                                        current_block = new_id;
+                                    };
+                                },
+
+                                Value::Boolean(false) => break,
+
+                                _ => return Err("While Condition Must Be Boolean".into()),
+                            }
+                        }
+                    }
+                    _ => return Err("INVALID BLOCK STACK".into()),
+                }
+            }
         }
     }
-    Ok(())
+    Ok(ControlFlow::None)
 }

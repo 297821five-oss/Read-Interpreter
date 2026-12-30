@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Operand
 {
     Literal(i32),
@@ -8,7 +8,13 @@ pub enum Operand
     Boolean(bool),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
+pub struct WhileBlock
+{
+    pub body: Vec<Instruction>,
+}
+
+#[derive(Debug, Clone)]
 #[allow(non_snake_case)]
 pub enum MathOP
 {
@@ -27,14 +33,14 @@ pub enum Value
     Boolean(bool),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct IfBranch
 {
     pub condition: Box<Instruction>,
     pub body: Vec<Instruction>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 #[allow(non_snake_case)]
 pub enum Instruction
 {
@@ -47,10 +53,19 @@ pub enum Instruction
     Print(Operand),
     PrintExpression(Box<Instruction>),
     Compare(Operand, Comparison, Operand),
+    UpdBlkID(usize),
     If
     {
         branch: Vec<IfBranch>,
         else_body: Vec<Instruction>,
+    },
+
+    While
+    {
+        condition: Box<Instruction>,
+        body: Vec<Instruction>,
+        blocks: Option<Vec<WhileBlock>>,
+        start_block: Option<usize>,
     },
 }
 

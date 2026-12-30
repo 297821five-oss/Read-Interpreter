@@ -30,6 +30,10 @@ pub enum Token
     Else,
     OpenBrack,
     Arrow,
+    While,
+    EndWhile,
+    EndBlock,
+    UpdBlkID,
 }
 
 pub fn keywords(input: &str) -> Result<Vec<Token>, String>
@@ -159,7 +163,12 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             "EndIf" => tokens.push(Token::EndIf),
             "Else" => tokens.push(Token::Else),
             "IfElse" => tokens.push(Token::IfElse),
-            _ => {
+            "While" => tokens.push(Token::While),
+            "EndWhile" => tokens.push(Token::EndWhile),
+            "EndBlock" => tokens.push(Token::EndBlock),
+            "UpdBlkID" => tokens.push(Token::UpdBlkID),
+            _ => 
+            {
                 match word.parse::<i32>()
                 {
                     Ok(number) => tokens.push(Token::Number(number)),
