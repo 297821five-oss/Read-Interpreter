@@ -1,5 +1,5 @@
 <div align="center">
-  This Interpreter is in its "toy" phase.
+  # The Read Interpreter
 </div>
 
 # What is Read?
