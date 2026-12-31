@@ -82,6 +82,31 @@ impl Parser
         }
     }
 
+    fn parse_for(&mut self) -> Result<Instruction, String>
+    {
+        let init = Box::new(self.parse_instruction()?);
+        self.expect_token(Token::Arrow)?;
+
+        //I dedicate this condition variable name to Chuncle Steve on Discord(The old name was poop)
+        let condition = Box::new(self.parse_condition()?);
+        self.expect_token(Token::Arrow)?;
+
+        let step = Box::new(self.parse_instruction()?);
+
+        self.expect_token(Token::OpenBrack)?;
+
+        let body = self.parse_block()?;
+        self.expect_token(Token::EndFor)?;
+
+        Ok(Instruction::For
+            {
+                init,
+                condition,
+                step,
+                body,
+            })
+    }
+
     fn parse_while(&mut self) -> Result<Instruction, String>
     {
         let condition = self.parse_condition()?; 
@@ -150,8 +175,7 @@ impl Parser
         {
             match self.tokens.get(self.pos)
             {
-                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) | Some(Token::EndWhile) | Some(Token::EndBlock) =>
-                {
+                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) | Some(Token::EndWhile) | Some(Token::EndBlock) | Some(Token::EndFor) => {
                     break
                 },
 
@@ -339,6 +363,11 @@ impl Parser
             Some(Token::While) =>
             {
                 self.parse_while()?
+            },
+
+            Some(Token::For) =>
+            {
+                self.parse_for()?
             },
 
             Some(Token::UpdBlkID) =>

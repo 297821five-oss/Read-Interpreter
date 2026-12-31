@@ -287,6 +287,17 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
                     _ => return Err("INVALID BLOCK STACK".into()),
                 }
             }
+
+            Instruction::For { init, condition, step, body } =>
+            {
+                execute_block(vec![*init], variables)?;
+
+                while matches!(evaluate_expression(*condition.clone(), variables)?, Value::Boolean(true))
+                {
+                    execute_block(body.clone(), variables)?;
+                    execute_block(vec![*step.clone()], variables)?;
+                }
+            }
         }
     }
     Ok(ControlFlow::None)

@@ -67,6 +67,14 @@ pub enum Instruction
         blocks: Option<Vec<WhileBlock>>,
         start_block: Option<usize>,
     },
+
+    For
+    {
+        init: Box<Instruction>,
+        condition: Box<Instruction>,
+        step: Box<Instruction>,
+        body: Vec<Instruction>,
+    }
 }
 
 #[derive(Debug, Clone)]

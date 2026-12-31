@@ -34,6 +34,8 @@ pub enum Token
     EndWhile,
     EndBlock,
     UpdBlkID,
+    For,
+    EndFor,
 }
 
 pub fn keywords(input: &str) -> Result<Vec<Token>, String>
@@ -167,6 +169,8 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             "EndWhile" => tokens.push(Token::EndWhile),
             "EndBlock" => tokens.push(Token::EndBlock),
             "UpdBlkID" => tokens.push(Token::UpdBlkID),
+            "For" => tokens.push(Token::For),
+            "EndFor" => tokens.push(Token::EndFor),
             _ => 
             {
                 match word.parse::<i32>()
