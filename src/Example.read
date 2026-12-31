@@ -1,5 +1,37 @@
+Print "This is a Read File"
+
+Make x = 10
+Print x
+
+Make y = "Hello World"
+Print y
+
+Add 5 to &x
+
+Print x
+
+Print : Sub 5 from x
+
+If x == 15 [
+	Print "x = 15"
+Else ->
+	Print "This can be empty"
+EndIf
+
+While x < 20 [
+	Print x
+	Add 5 to &x
+EndWhile
+
+While x == 20 : -> 1 [
+	Print "This Is Block 0"
+	Make x = 10
+EndBlock
+	Print "This is Block 1"
+	UpdBlkID = 0
+EndBlock
+EndWhile
+
 For Make i = 0 -> i < 10 -> Add 1 to &i [
-	For Make j = 1 -> j < i -> Add 1 to &j [
-		Print : Add j to i
-	EndFor
+	Print "This will loop 10 times!"
 EndFor
