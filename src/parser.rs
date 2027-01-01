@@ -167,6 +167,80 @@ impl Parser
         Ok(blocks)
     }
 
+    fn parse_func_def(&mut self) -> Result<Instruction, String>
+    {
+        let Some(Token::Identifier(name)) = self.next_token().cloned() else
+        {
+            return Err("Expected Func name".into());
+        };
+
+        self.expect_token(Token::OpenPar)?;
+
+        let mut parameters = Vec::new();
+
+        while !matches!(self.peek(), Some(Token::ClosePar))
+        {
+            let Some(Token::Identifier(param)) = self.next_token().cloned() else
+            {
+                return Err("Expected Parameter".into());
+            };
+
+            parameters.push(param);
+
+            if matches!(self.peek(), Some(Token::Comma))
+            {
+                self.next_token();
+            }
+
+            else
+            {
+                break;
+            }
+        }
+
+        self.expect_token(Token::ClosePar)?;
+
+        self.expect_token(Token::OpenBrack)?; 
+
+        let body = self.parse_block()?;
+
+        self.expect_token(Token::EndFunc)?;
+
+        Ok(Instruction::DefFunc { name, parameters, body }) 
+    }
+
+    fn parse_call(&mut self) -> Result<Instruction, String>
+    {
+        let Some(Token::Identifier(name)) = self.next_token().cloned() else
+        {
+            return Err("Expected Function name after Call".into());
+        };
+
+        self.expect_token(Token::OpenPar)?;
+
+        let mut args = Vec::new();
+
+        while !matches!(self.peek(), Some(Token::ClosePar))
+        {
+            let arg = self.parse_operand()?;
+
+            args.push(arg);
+
+            if matches!(self.peek(), Some(Token::Comma))
+            {
+                self.next_token();
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        self.expect_token(Token::ClosePar)?;
+
+        Ok(Instruction::Call(name, args))
+    }
+
     fn parse_block(&mut self) -> Result<Vec<Instruction>, String>
     {
         let mut instructions = Vec::new();
@@ -175,7 +249,7 @@ impl Parser
         {
             match self.tokens.get(self.pos)
             {
-                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) | Some(Token::EndWhile) | Some(Token::EndBlock) | Some(Token::EndFor) => {
+                Some(Token::IfElse) | Some(Token::Else) | Some(Token::EndIf) | Some(Token::EndWhile) | Some(Token::EndBlock) | Some(Token::EndFor) | Some(Token::EndFunc) => {
                     break
                 },
 
@@ -380,6 +454,16 @@ impl Parser
                     Some(Token::Number(_)) => return Err("Block ID Cannot Be A Negative Num".into()),
                     Other => return Err(format!("Expected Block ID Number After '=', Found {:?}", Other)),
                 }
+            },
+
+            Some(Token::Func) =>
+            {
+                self.parse_func_def()?
+            },
+
+            Some(Token::Call) =>
+            {
+                self.parse_call()?
             },
 
             Some(Token::Print) =>

@@ -1,4 +1,4 @@
-use crate::ast::{Instruction, Operand, Comparison, Value, MathOP};
+use crate::ast::{Instruction, Operand, Comparison, Value, MathOP, Function};
 use std::collections::HashMap;
 
 pub enum ControlFlow
@@ -108,8 +108,9 @@ fn print_value(value: Value)
 pub fn execute(instructions: Vec<Instruction>) -> Result<(), String>
 {
     let mut variables: HashMap<String, Value> = HashMap::new();
+    let mut funcvars: HashMap<String, Function> = HashMap::new();
 
-    match execute_block(instructions, &mut variables)?
+    match execute_block(instructions, &mut funcvars, &mut variables)?
     {
         ControlFlow::None => Ok(()),
         ControlFlow::SwitchBlock(_) => Err("UpdBlkID Can Only Be Used Inside A Multi-Block While Loop".into()),
@@ -117,7 +118,7 @@ pub fn execute(instructions: Vec<Instruction>) -> Result<(), String>
 }
 
 #[allow(non_snake_case)]
-pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<String, Value>) -> Result<ControlFlow, String>
+pub fn execute_block(instructions: Vec<Instruction>, funcvars: &mut HashMap<String, Function>, variables: &mut HashMap<String, Value>) -> Result<ControlFlow, String>
 {
     for instr in instructions
     {
@@ -137,6 +138,31 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
 
                 variables.insert(name, value);
             },
+
+            Instruction::DefFunc { name, parameters, body } =>
+            {
+                funcvars.insert(name, Function { parameters, body });
+            }
+
+            Instruction::Call(name, args) =>
+            {
+                let func = funcvars.get(&name).ok_or_else(|| format!("UNDEF'D FUNC -> {} <-", name))?;
+
+                if args.len() != func.parameters.len()
+                {
+                    return Err(format!("Expected {} args. Found {}", func.parameters.len(), args.len()));
+                }
+
+                let mut local_vars: HashMap<String, Value> = HashMap::new();
+
+                for(param, args) in func.parameters.iter().zip(args)
+                {
+                    let val = resolve_operand(args, variables)?;
+
+                    local_vars.insert(param.clone(), val);
+                }
+                execute_block(func.body.clone(), funcvars, &mut local_vars)?;
+            }
 
             Instruction::Print(value) =>
             {
@@ -198,7 +224,7 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
 
                     if matches!(result, Value::Boolean(true))
                     {
-                        if let ControlFlow::SwitchBlock(id) = execute_block(branch.body, &mut *variables)?
+                        if let ControlFlow::SwitchBlock(id) = execute_block(branch.body, funcvars, &mut *variables)?
                         {
                             return Ok(ControlFlow::SwitchBlock(id));
                         }
@@ -210,7 +236,7 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
 
                 if !matched
                 {
-                    if let ControlFlow::SwitchBlock(id) = execute_block(else_body, &mut *variables)?
+                    if let ControlFlow::SwitchBlock(id) = execute_block(else_body, funcvars, &mut *variables)?
                     {
                         return Ok(ControlFlow::SwitchBlock(id));
                     }
@@ -239,7 +265,7 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
                             {
                                 Value::Boolean(true) =>
                                 {
-                                    if let ControlFlow::SwitchBlock(_) = execute_block(body.clone(), variables)?
+                                    if let ControlFlow::SwitchBlock(_) = execute_block(body.clone(), funcvars, variables)?
                                     {
                                         return Err("Cannot Use UpdBlkID In A Single Block While Loop".into());
                                     }
@@ -268,7 +294,7 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
                                 Value::Boolean(true) =>
                                 {
                                     let block = blocks.get(current_block).ok_or("While Block INDEX out of Range")?;
-                                    if let ControlFlow::SwitchBlock(new_id) = execute_block(block.body.clone(), variables)?
+                                    if let ControlFlow::SwitchBlock(new_id) = execute_block(block.body.clone(), funcvars, variables)?
                                     {
                                         if new_id >= blocks.len()
                                         {
@@ -290,14 +316,14 @@ pub fn execute_block(instructions: Vec<Instruction>, variables: &mut HashMap<Str
 
             Instruction::For { init, condition, step, body } =>
             {
-                execute_block(vec![*init], variables)?;
+                execute_block(vec![*init], funcvars, variables)?;
 
                 while matches!(evaluate_expression(*condition.clone(), variables)?, Value::Boolean(true))
                 {
-                    execute_block(body.clone(), variables)?;
-                    execute_block(vec![*step.clone()], variables)?;
+                    execute_block(body.clone(), funcvars, variables)?;
+                    execute_block(vec![*step.clone()], funcvars, variables)?;
                 }
-            }
+            } 
         }
     }
     Ok(ControlFlow::None)

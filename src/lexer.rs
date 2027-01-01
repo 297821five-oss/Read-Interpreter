@@ -36,6 +36,12 @@ pub enum Token
     UpdBlkID,
     For,
     EndFor,
+    Func,
+    EndFunc,
+    Call,
+    OpenPar,
+    ClosePar,
+    Comma,
 }
 
 pub fn keywords(input: &str) -> Result<Vec<Token>, String>
@@ -56,10 +62,6 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
         {
             chars.next();
    
-
-
-
-
             let mut string = String::new();
             let mut closed = false;
              
@@ -120,6 +122,27 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             continue;
         }
 
+        if ch == '('
+        {
+            chars.next();
+            tokens.push(Token::OpenPar);
+            continue;
+        }
+
+        if ch == ')'
+        {
+            chars.next();
+            tokens.push(Token::ClosePar);
+            continue;
+        }
+
+        if ch == ','
+        {
+            chars.next();
+            tokens.push(Token::Comma);
+            continue;
+        }
+
         if ch == '-' && chars.clone().nth(1) == Some('>')
         {
             chars.next();
@@ -132,7 +155,7 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
 
         while let Some(&c) = chars.peek()
         {
-            if c.is_whitespace() || c == '&'
+            if c.is_whitespace() || matches!(c, '&' | '(' | ')' | ',' | '[' | ':')
             {
                 break;
             }
@@ -171,6 +194,9 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             "UpdBlkID" => tokens.push(Token::UpdBlkID),
             "For" => tokens.push(Token::For),
             "EndFor" => tokens.push(Token::EndFor),
+            "Function" => tokens.push(Token::Func),
+            "EndFunc" => tokens.push(Token::EndFunc),
+            "Call" => tokens.push(Token::Call),
             _ => 
             {
                 match word.parse::<i32>()

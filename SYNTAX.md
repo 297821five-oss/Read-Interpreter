@@ -160,26 +160,19 @@ For Make i = 0 -> i < 5 -> Add 1 to &i [
     Print "This loops 5 times"
 EndFor
 ```
-**For Loops** in *Read* can Also be nested just like any other language!
-```
-For Make i = 0 -> i < 5 -> Add 1 to &i [
-    For j = 0 -> j < 5 -> Add 1 to &j [
-        (Whatever you need in the block)
-    EndFor
-EndFor
-```
 
-*Note*: The whitespace between &(var) and [ is necessary!
+### **Functions**
+
+In Read, Functions are used by writing "Function", followed by the Function name + parenthesis for parameters. To call a **Function** you use the keyword "**Call**". After writing Call you write your functions name and parenthesis, that contain your arguments for the function.
 
 ```
-For Make i = 0 -> i < 5 < Add 1 to &i[
-    Print "This will loop"
-EndFor
+Function add_numbers(a, b) [
+    Print : Add a to b
+EndFunc
+
+Call add_numbers(5, 10)
 ```
-*While NOT Run*
-
-
-
+*Note For UpdBlkID in functions. If you have a function meant to update a while loops Block ID, Dont. Functions can not touch an out of scope While loops Block ID.*
 
 ### **Comments**
 Currently there is no implemented **comments** yet. Trying to write a comment will cause the interpreter to panic and fail to execute your code. *Comments will be added in the future.*

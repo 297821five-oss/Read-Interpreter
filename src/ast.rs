@@ -40,6 +40,12 @@ pub struct IfBranch
     pub body: Vec<Instruction>,
 }
 
+pub struct Function
+{
+    pub parameters: Vec<String>,
+    pub body: Vec<Instruction>,
+}
+
 #[derive(Debug, Clone)]
 #[allow(non_snake_case)]
 pub enum Instruction
@@ -53,7 +59,7 @@ pub enum Instruction
     Print(Operand),
     PrintExpression(Box<Instruction>),
     Compare(Operand, Comparison, Operand),
-    UpdBlkID(usize),
+    UpdBlkID(usize), 
     If
     {
         branch: Vec<IfBranch>,
@@ -74,7 +80,14 @@ pub enum Instruction
         condition: Box<Instruction>,
         step: Box<Instruction>,
         body: Vec<Instruction>,
-    }
+    },
+    DefFunc
+    {
+        name: String,
+        parameters: Vec<String>,
+        body: Vec<Instruction>
+    },
+    Call(String, Vec<Operand>),
 }
 
 #[derive(Debug, Clone)]
