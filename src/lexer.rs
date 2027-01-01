@@ -143,6 +143,20 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             continue;
         }
 
+        if ch == '#'
+        {
+            while let Some(&c) = chars.peek()
+            {
+                if c == '\n'
+                {
+                    break;
+                }
+
+                chars.next();
+            }
+            continue;
+        }
+
         if ch == '-' && chars.clone().nth(1) == Some('>')
         {
             chars.next();

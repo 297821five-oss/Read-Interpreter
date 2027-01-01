@@ -175,4 +175,15 @@ Call add_numbers(5, 10)
 *Note For UpdBlkID in functions. If you have a function meant to update a while loops Block ID, Dont. Functions can not touch an out of scope While loops Block ID.*
 
 ### **Comments**
-Currently there is no implemented **comments** yet. Trying to write a comment will cause the interpreter to panic and fail to execute your code. *Comments will be added in the future.*
+In Read, there are only single line comments. To start a comment type '#'.
+```
+Print "Hello Read"
+#This is a comment!
+```
+*Will Run*
+
+```
+Print "Hello Read"
+This is Not a comment
+```
+*Will **NOT** Run*
