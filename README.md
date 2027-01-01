@@ -18,6 +18,17 @@ cargo run --quiet -- src/Example.read
 ```
 The  `--quiet` flag is optional to suppress logs made by rustc.
 
+Or to install it as a binary run:
+```
+cargo install --path .
+```
+*The '.' is not a mistake. It is required for the install to work.*
+
+Doing this allows you to run the interpreter from anywhere in your system with:
+```
+Read <file>.read
+```
+
 # Documentation
 For the Read Syntax check out [Read-Syntax](SYNTAX.md)
 
