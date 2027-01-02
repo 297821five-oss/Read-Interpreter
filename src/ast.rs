@@ -2,6 +2,7 @@
 pub enum Operand
 {
     Literal(i32),
+    FLiteral(f32),
     String(String),
     Char(char),
     Identifier(String),
@@ -29,6 +30,7 @@ pub enum MathOP
 pub enum Value
 {
     Integer(i32),
+    Float(f32),
     String(String),
     Char(char),
     Boolean(bool),

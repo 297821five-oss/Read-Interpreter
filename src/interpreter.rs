@@ -16,6 +16,11 @@ fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Resu
             Ok(Value::Integer(num))
         },
 
+        Operand::FLiteral(num) =>
+        {
+            Ok(Value::Float(num))
+        },
+
         Operand::Identifier(name) =>
         {
            Ok(variables.get(&name).clone().ok_or_else(|| format!("?UNDEF'D VAR -> {} <-", name))?.clone())
@@ -38,13 +43,15 @@ fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Resu
     }  
 }
 
-fn eval_math<F>(a: Operand, b: Operand, variables: &HashMap<String, Value>, op: F) -> Result<Value, String>
+fn eval_math<F, FF>(a: Operand, b: Operand, variables: &HashMap<String, Value>, op: F, fop: FF) -> Result<Value, String>
 where
-    F: FnOnce(i32, i32) -> Result<i32, String>
+    F: FnOnce(i32, i32) -> Result<i32, String>,
+    FF: FnOnce(f32, f32) -> Result<f32, String>,
 {
     match(resolve_operand(a, variables)?, resolve_operand(b, variables)?)
     {
         (Value::Integer(a), Value::Integer(b)) => Ok(Value::Integer(op(a, b)?)),
+        (Value::Float(a), Value::Float(b)) => Ok(Value::Float(fop(a, b)?)),
         _ => Err("?TYPE MISMATCH ERR".into()),
     }
 }
@@ -53,14 +60,16 @@ fn evaluate_expression(instruction: Instruction, variables: &HashMap<String, Val
 {
     match instruction
     {
-        Instruction::Add(a, b) => eval_math(a, b, variables, |a, b| Ok(a + b)),
-        Instruction::Sub(a, b) => eval_math(a, b, variables, |a, b| Ok(b - a)),
-        Instruction::Mul(a, b) => eval_math(a, b, variables, |a, b| Ok(a * b)),
+        Instruction::Add(a, b) => eval_math(a, b, variables, |a, b| Ok(a + b), |a, b| Ok(a + b)),
+        Instruction::Sub(a, b) => eval_math(a, b, variables, |a, b| Ok(b - a), |a, b| Ok(a - b)),
+        Instruction::Mul(a, b) => eval_math(a, b, variables, |a, b| Ok(a * b), |a, b| Ok(a * b)),
         Instruction::Div(a, b) => eval_math(a, b, variables, |a, b|
-        { if b == 0 { return Err("Cannot do division by 0")?; } else{ Ok(a / b)}}),
+        { if b == 0 { return Err("Cannot Do Division By 0")?; } else{ Ok(a / b)}},
+        |a, b| { if b == 0.0 { return Err("Cannot Do Division By 0")?; } else{ Ok(a / b)}}),
 
         Instruction::Mod(a, b) => eval_math(a, b, variables, |a, b|
-        { if b == 0 { return Err("Cannot do division by 0")?; } else{ Ok(a % b)}}),
+        { if b == 0 { return Err("Cannot Do Division By 0")?; } else{ Ok(a % b)}},
+        |a, b| { if b == 0.0 { return Err("Cannot Do Division By 0")?; } else{ Ok(a % b)}}),
 
         Instruction::Compare(left, comparison, right) =>
         {
@@ -86,6 +95,24 @@ fn evaluate_expression(instruction: Instruction, variables: &HashMap<String, Val
 
                 (Value::Integer(a), Comparison::LessEqual, Value::Integer(b)) =>
                     Ok(Value::Boolean(a <= b)),
+
+                (Value::Float(a), Comparison::Equal, Value::Float(b)) =>
+                    Ok(Value::Boolean(a == b)),
+
+                (Value::Float(a), Comparison::NotEqual, Value::Float(b)) =>
+                    Ok(Value::Boolean(a != b)),
+
+                (Value::Float(a), Comparison::Greater, Value::Float(b)) =>
+                    Ok(Value::Boolean(a > b)),
+
+                (Value::Float(a), Comparison::Less, Value::Float(b)) =>
+                    Ok(Value::Boolean(a < b)),
+
+                (Value::Float(a), Comparison::GreaterEqual, Value::Float(b)) =>
+                    Ok(Value::Boolean(a >= b)),
+
+                (Value::Float(a), Comparison::LessEqual, Value::Float(b)) =>
+                    Ok(Value::Boolean(a <= b)),
                 
                 _ => Err("INVALID TYPE COMPARISON".into()),
             }
@@ -103,6 +130,7 @@ fn print_value(value: Value)
     match value
     {
         Value::Integer(num) => println!("{}", num),
+        Value::Float(num) => println!("{}", num),
         Value::String(text) => println!("{}", text),
         Value::Char(character) => println!("{}", character),
         Value::Boolean(value) => println!("{}", value),
@@ -209,7 +237,42 @@ pub fn execute_block(instructions: Vec<Instruction>, funcvars: &mut HashMap<Stri
                         }
                     },
 
+                    
+                    (Value::Float(amount), Some(Value::Float(current))) =>
+                    {
+                        match MathOP
+                        {
+                            MathOP::Add => *current += amount,
+                            MathOP::Sub => *current -= amount,
+                            MathOP::Mul => *current *= amount,
+                            MathOP::Div =>
+                            {
+                                if amount == 0.0
+                                {
+                                    return Err("Cannot Do Divion By 0".into());
+                                }
+
+                                *current /= amount;
+                            },
+
+                            MathOP::Mod =>
+                            {
+                                if amount == 0.0
+                                {
+                                    return Err("Cannot Do Division By 0".into());
+                                }
+
+                                *current %= amount;
+                            },
+                        }
+                    }
+
                     (Value::Integer(_), None) =>
+                    {
+                        return Err(format!("?UNDEF'D VAR -> {} <-", name));
+                    },
+
+                    (Value::Float(_), None) =>
                     {
                         return Err(format!("?UNDEF'D VAR -> {} <-", name));
                     },

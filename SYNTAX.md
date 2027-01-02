@@ -79,6 +79,17 @@ Div 10 by 2
 ```
 Mod 14 by 4
 ```
+*Note: Floating point numbers can NOT be in the same expression as an Integer.*
+**eg.**
+```
+Add 1.0 to 4.0
+```
+*Works*
+```
+Add 1 to 4.0
+```
+*Does NOT Work*
+
 ### **Print**
 
 Print outputs the argument given to it:

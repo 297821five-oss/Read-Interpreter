@@ -12,6 +12,7 @@ pub enum Token
     Make,
     Equals,
     Number(i32),
+    FNumber(f32),
     Identifier(String),
     Print,
     String(String),
@@ -215,10 +216,17 @@ pub fn keywords(input: &str) -> Result<Vec<Token>, String>
             "Call" => tokens.push(Token::Call),
             _ => 
             {
-                match word.parse::<i32>()
+                if let Ok(number) = word.parse::<i32>()
                 {
-                    Ok(number) => tokens.push(Token::Number(number)),
-                    Err(_) => tokens.push(Token::Identifier(word.to_string())),
+                    tokens.push(Token::Number(number));
+                }
+                else if let Ok(number) = word.parse::<f32>()
+                {
+                    tokens.push(Token::FNumber(number as f32));
+                }
+                else
+                {
+                    tokens.push(Token::Identifier(word.to_string()));
                 }
             },
         }

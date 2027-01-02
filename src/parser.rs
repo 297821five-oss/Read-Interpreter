@@ -39,6 +39,7 @@ impl Parser
         match self.next_token()
         {
             Some(Token::Number(n)) => Ok(Operand::Literal(*n)),
+            Some(Token::FNumber(n)) => Ok(Operand::FLiteral(*n)),
             Some(Token::Identifier(name)) => Ok(Operand::Identifier(name.clone())),
             Some(Token::String(text)) => Ok(Operand::String(text.clone())),
             Some(Token::Char(character)) => Ok(Operand::Char(*character)),
@@ -548,6 +549,7 @@ impl Parser
                                 let left = match tok
                                 {
                                     Token::Number(n) => Operand::Literal(*n),
+                                    Token::FNumber(n) => Operand::FLiteral(*n),
                                     Token::Identifier(name) => Operand::Identifier(name.to_string()),
                                     Token::String(text) => Operand::String(text.clone()),
                                     Token::Char(c) => Operand::Char(*c),
