@@ -11,14 +11,7 @@ Clone the Git repository by running:
 ```
 git clone https://github.com/297821five-oss/Read-Interpreter && cd Read-Interpreter
 ```
-
-To run the Example.read file, you can use:
-```
-cargo run --quiet -- src/Example.read
-```
-The  `--quiet` flag is optional to suppress logs made by rustc.
-
-Or to install it as a binary run:
+Install **Read** as a binary run:
 ```
 cargo install --path .
 ```
