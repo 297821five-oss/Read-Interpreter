@@ -38,6 +38,3 @@ GitHubUsername: [SHK-Shakle](https://github.com/SHK-Shakle)<br>
 Profile: https://github.com/SHK-Shakle
 
 (Reformatted Everything above If, IfElse, and Else for me(inside of SYNTAX.md) because I had no idea how to format .md)
-
-### **Creator Notes**
-The fork by cupiddlmao IS NOT CLAIMED BY ME!!! THAT IS VIBECODED BY GPT
