@@ -40,11 +40,11 @@ fn resolve_operand(operand: Operand, variables: &HashMap<String, Value>) -> Resu
 
 fn eval_math<F>(a: Operand, b: Operand, variables: &HashMap<String, Value>, op: F) -> Result<Value, String>
 where
-    F: FnOnce(i32, i32) -> i32
+    F: FnOnce(i32, i32) -> Result<i32, String>
 {
     match(resolve_operand(a, variables)?, resolve_operand(b, variables)?)
     {
-        (Value::Integer(a), Value::Integer(b)) => Ok(Value::Integer(op(a, b))),
+        (Value::Integer(a), Value::Integer(b)) => Ok(Value::Integer(op(a, b)?)),
         _ => Err("?TYPE MISMATCH ERR".into()),
     }
 }
@@ -53,10 +53,14 @@ fn evaluate_expression(instruction: Instruction, variables: &HashMap<String, Val
 {
     match instruction
     {
-        Instruction::Add(a, b) => eval_math(a, b, variables, |a, b| a + b),
-        Instruction::Sub(a, b) => eval_math(a, b, variables, |a, b| b - a),
-        Instruction::Mul(a, b) => eval_math(a, b, variables, |a, b| a * b),
-        Instruction::Div(a, b) => eval_math(a, b, variables, |a, b| a / b),
+        Instruction::Add(a, b) => eval_math(a, b, variables, |a, b| Ok(a + b)),
+        Instruction::Sub(a, b) => eval_math(a, b, variables, |a, b| Ok(b - a)),
+        Instruction::Mul(a, b) => eval_math(a, b, variables, |a, b| Ok(a * b)),
+        Instruction::Div(a, b) => eval_math(a, b, variables, |a, b|
+        { if b == 0 { return Err("Cannot do division by 0")?; } else{ Ok(a / b)}}),
+
+        Instruction::Mod(a, b) => eval_math(a, b, variables, |a, b|
+        { if b == 0 { return Err("Cannot do division by 0")?; } else{ Ok(a % b)}}),
 
         Instruction::Compare(left, comparison, right) =>
         {
@@ -127,7 +131,8 @@ pub fn execute_block(instructions: Vec<Instruction>, funcvars: &mut HashMap<Stri
             Instruction::Add(_, _)
             | Instruction::Sub(_, _)
             | Instruction::Mul(_, _)
-            | Instruction::Div(_, _) =>
+            | Instruction::Div(_, _)
+            | Instruction::Mod(_, _) =>
             {
                 let _result = evaluate_expression(instr, &variables)?;
             },
@@ -191,6 +196,15 @@ pub fn execute_block(instructions: Vec<Instruction>, funcvars: &mut HashMap<Stri
                                 }
 
                                 *current /= amount;
+                            },
+                            MathOP::Mod =>
+                            {
+                                if amount == 0
+                                {
+                                    return Err("Cannot Do Division By 0".into());
+                                }
+
+                                *current %= amount;
                             },
                         }
                     },

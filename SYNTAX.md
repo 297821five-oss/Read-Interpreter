@@ -1,5 +1,19 @@
 # Syntax
 
+### **Comments**
+In Read, there are only single line comments. To start a comment type '#'.
+```
+Print "Hello Read"
+#This is a comment!
+```
+*Will Run*
+
+```
+Print "Hello Read"
+This is Not a comment
+```
+*Will **NOT** Run*
+
 ### **Variables**
 
 - **Make** is used to declare a new variable.
@@ -11,15 +25,29 @@ Make b = 1
 Variables can be accessed using the identifier(x). To modify a variable's stored value you use a reference(&) just before the identifier(&x).
 For example:
 ```
-Make x = 2
+Make x = 15
+
 Print x
+
+#Prints 15
+
 Add 5 to &x
+
+#Makes x = 20
+
+#Or for Div/Mod
+
+Make x = 14
+
+Mod &x by 4
+
+#Makes x = 2
 ```
 *Note: Sub semantics make references on the **Left** side of **From** designate it as the mutation target.*
 
 
 **e.g.**
-```
+``` 
 Make x = 15
 Make y = 10
 Sub &x from y
@@ -29,13 +57,13 @@ Sub &x from y
 
 ### **Operators**
 
-The Read operators consist of the English-language instructions, rather than the regular symbols. Such as Add, Sub, Mul, Div. To perform the operation you must use the english word for that operation because you're not using the symbol. Using an operator outside of a Print statement does NOT print it automatically. The main use of operators outside of Print is for variable mutation or for whatever use you'd like.
+The Read operators consist of the English-language instructions, rather than the regular symbols. Such as Add, Sub, Mul, Div, Mod(Modulo). To perform the operation you must use the *Word* for that operation, rather than using the symbol. Using an operator outside of a Print statement does NOT print it automatically. The main use of operators outside of Print is for variable mutation.
 
 - **Add**
 ```
 Add 5 to 5
 ```
-- **Sub** used to subtract two values/variables, ensure that you have the main number second as the operation is done with `(val2) - (val1)` since it is read that way.
+- **Sub** Used to subtract two values/variables, ensure that you have the main number second as the operation is done with `(val2) - (val1)` since it is read that way.
 ```
 Sub 5 from 10
 ```
@@ -46,6 +74,10 @@ Mul 5 by 2
 - **Div**
 ```
 Div 10 by 2
+```
+- **Mod** Does integer division but returns the remainder rather than the quotient
+```
+Mod 14 by 4
 ```
 ### **Print**
 
@@ -71,7 +103,6 @@ Output:
 however the **Else** block is a required block that goes with the main If.
 The **Else** does not use an opening bracket but instead uses an Arrow(->) to mark the start of the **Else**
 Currently, **If**, **IfElse** comparisons can *Not* be used for comparing **Strings**, **Char**, or **Boolean** datatypes.
-
 ```
 If x == 4 [
      Print "x = 4"
@@ -98,10 +129,10 @@ Else ->
 EndIf
 ```
 *Will **NOT** run*
-(Each statement is meant to have no closing bracket, for EndIf fulfills the missing brackets purpose.)
+*(Each statement is meant to have no closing bracket, for EndIf fulfills the missing bracket's purpose.)*
 
 ### While Loops
-**While Loops** in *Read* are written the same way as *Most* programming languages, but use the same singular *opening delimiter([)* and an *EndWhile* as the **If, IfElse,** and **Else**. **While Loops** in *Read* can utilize the **Mode(:)** to access different **While Blocks**. The **While Blocks** are accessed via an Arrow(->) followed by the Blocks Index. The Block ID scheme follows the same as an Array does -> [0][1][2].
+**While Loops** in *Read* are written the same way as *most* programming languages, but use the same singular *opening delimiter([)* and an *EndWhile*, similar to: **If, IfElse,** and **Else**. **While Loops** in *Read* can utilize the **Mode(:)** to access different **While Blocks**. The **While Blocks** are accessed via an Arrow(->) followed by the Blocks Index. The Block ID scheme follows the same as an Array does -> [0][1][2].
 ```
 Make x = 0
 
@@ -173,17 +204,3 @@ EndFunc
 Call add_numbers(5, 10)
 ```
 *Note For UpdBlkID in functions. If you have a function meant to update a while loops Block ID, Dont. Functions can not touch an out of scope While loops Block ID.*
-
-### **Comments**
-In Read, there are only single line comments. To start a comment type '#'.
-```
-Print "Hello Read"
-#This is a comment!
-```
-*Will Run*
-
-```
-Print "Hello Read"
-This is Not a comment
-```
-*Will **NOT** Run*

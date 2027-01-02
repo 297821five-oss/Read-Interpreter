@@ -22,6 +22,7 @@ pub enum MathOP
     Sub,
     Mul,
     Div,
+    Mod,
 }
 
 #[derive(Debug, Clone)]
@@ -54,6 +55,7 @@ pub enum Instruction
     Sub(Operand, Operand),
     Mul(Operand, Operand),
     Div(Operand, Operand),
+    Mod(Operand, Operand),
     Mutate(MathOP, String, Operand),
     Declare(String, Operand),
     Print(Operand),

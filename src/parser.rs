@@ -420,6 +420,43 @@ impl Parser
                 }
             },
 
+            Some(Token::Mod) =>
+            {
+                if matches!(self.tokens.get(self.pos), Some(Token::Ampersand))
+                {
+                    let name = self.parse_ref()?;
+                    self.expect_token(Token::By)?;
+                    let b = self.parse_operand()?;
+                    Instruction::Mutate(MathOP::Mod, name, b)
+                }
+
+                else
+                {
+                    let a = self.parse_operand()?;
+                    self.expect_token(Token::By)?;
+
+                    match self.tokens.get(self.pos)
+                    {
+                        Some(Token::Ampersand) =>
+                        {
+                            let name = self.parse_ref()?;
+                            Instruction::Mutate(MathOP::Mod, name, a)
+                        },
+
+                        Some(_) =>
+                        {
+                            let b = self.parse_operand()?;
+                            Instruction::Mod(a, b)
+                        }
+
+                        None =>
+                        {
+                            return Err("Expected Operand in 'Mod'".into());
+                        },
+                    }
+                }
+            }
+
             Some(Token::Make) =>
             {
                 let Some(Token::Identifier(name)) = self.next_token().cloned() else
@@ -498,6 +535,12 @@ impl Parser
                             {
                                 let (a, b) = self.parse_binary_op(Token::By)?;
                                 Instruction::Div(a, b)
+                            },
+
+                            Some(Token::Mod) =>
+                            {
+                                let (a, b) = self.parse_binary_op(Token::By)?;
+                                Instruction::Mod(a, b)
                             },
 
                             Some(tok @ (Token::Number(_) | Token::Identifier(_) | Token::String(_) | Token::Char(_) | Token::Boolean(_))) =>
@@ -614,11 +657,9 @@ pub fn parse(tokens: Vec<Token>) -> Result<Vec<Instruction>, String>
 {     
     let mut parser = Parser
     {
-
         tokens: tokens,
 
         pos: 0,
-
     };
 
     let mut instructions = Vec::new();
