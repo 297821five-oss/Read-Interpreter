@@ -3,7 +3,7 @@
 </div>
 
 # What is Read?
-Read is a new dynamically typed language written entirely in Rust. It is read as you would in English and follows top down instruction order similar to ASM. It is in early development and will be used in future projects that I will not name currently. but in the future I would like it to be a fully fledged language.
+Read is a new dynamically typed language written entirely in Rust, with 0 External Crates for speedy execution. It is read as you would in English and follows top down instruction order similar to ASM. It is in early development and will be used in future projects that I will not name currently. but in the future I would like it to be a fully fledged language.
 
 # Quick Start
 
